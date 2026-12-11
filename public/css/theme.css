@@ -1,0 +1,313 @@
+/* Road-sign civic look — deep navy ink, signage yellow accent, big confident display type. */
+:root {
+  --bg: #F2F4F3;
+  --surface: #FFFFFF;
+  --soft: #E9EDEC;
+  --ink: #0E2038;
+  --muted: #56677B;
+  --line: #D8DFE3;
+  --primary: #0E2038;
+  --on-primary: #FFFFFF;
+  --accent: #FFC21A;
+  --on-accent: #0E2038;
+  --link: #1456C8;
+  --nav: #0E2038;
+  --red: #C62828;
+  --amber: #A85F00;
+  --blue: #1456C8;
+  --green: #1B7F3B;
+  --grid: #D5DDDA;
+  --mapbg: #E4EAE8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A1626;
+    --surface: #12233A;
+    --soft: #1A2E49;
+    --ink: #EAF0F7;
+    --muted: #93A4B8;
+    --line: #25394F;
+    --primary: #FFC21A;
+    --on-primary: #0E2038;
+    --link: #7FB0FF;
+    --nav: #07101C;
+    --red: #FF7A70;
+    --amber: #FFB84D;
+    --blue: #7FB0FF;
+    --green: #5CD18A;
+    --grid: #1F344D;
+    --mapbg: #0F2036;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0A1626;
+  --surface: #12233A;
+  --soft: #1A2E49;
+  --ink: #EAF0F7;
+  --muted: #93A4B8;
+  --line: #25394F;
+  --primary: #FFC21A;
+  --on-primary: #0E2038;
+  --link: #7FB0FF;
+  --nav: #07101C;
+  --red: #FF7A70;
+  --amber: #FFB84D;
+  --blue: #7FB0FF;
+  --green: #5CD18A;
+  --grid: #1F344D;
+  --mapbg: #0F2036;
+  color-scheme: dark;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: "DM Sans", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3 {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btn-accent {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.btn-accent:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.btn-ghost {
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--soft);
+}
+
+.input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ink);
+  transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.input:focus {
+  border-color: var(--ink);
+  outline: none;
+}
+
+.panel {
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+}
+
+.label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent);
+}
+
+.chip::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.chip-solid {
+  background: var(--red);
+  color: var(--surface);
+  border-color: transparent;
+}
+
+.chip-solid::before {
+  background: var(--surface);
+}
+
+.pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.pin.urgent {
+  animation: pulse 1.8s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.6), 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(198, 40, 40, 0), 0 2px 6px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin.urgent {
+    animation: none;
+  }
+  * {
+    transition: none !important;
+  }
+}
+
+.demo-map {
+  background-color: var(--mapbg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 12px;
+}
+
+.hero-stripes {
+  background-image: repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--nav) 14px 28px);
+}
+
+/* Dark mode Leaflet tile adjustment */
+:root[data-theme="dark"] .leaflet-tile {
+  filter: brightness(0.65) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+}
+
+:root[data-theme="dark"] .leaflet-container {
+  background: var(--surface) !important;
+}
+
+:root[data-theme="dark"] .leaflet-bar a {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+:root[data-theme="dark"] .leaflet-bar a:hover {
+  background-color: var(--soft) !important;
+}
+
+/* Toast animation */
+@keyframes toastSlideIn {
+  from {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.toast-animate {
+  animation: toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Print styles for official municipal reporting */
+@media print {
+  header,
+  footer,
+  .btn,
+  .no-print,
+  [role="status"] {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .panel {
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+
+@media screen {
+  .print-only {
+    display: none !important;
+  }
+}

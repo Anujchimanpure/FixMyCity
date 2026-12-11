@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fix My City · Civic Issue Reporting &amp; Resolution</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet" href="/css/theme.css" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bg: 'var(--bg)',
+            surface: 'var(--surface)',
+            soft: 'var(--soft)',
+            ink: 'var(--ink)',
+            muted: 'var(--muted)',
+            line: 'var(--line)',
+            primary: 'var(--primary)',
+            'on-primary': 'var(--on-primary)',
+            accent: 'var(--accent)',
+            'on-accent': 'var(--on-accent)',
+            link: 'var(--link)',
+          },
+        },
+      },
+      plugins: [],
+    };
+  </script>
+</head>
+<body>
+  <div id="root">
+    <p style="padding:2rem;text-align:center;font-family:system-ui">Loading Fix My City…</p>
+  </div>
+
+  <!-- Vendor libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+
+  <!-- Core utilities, i18n, CV engine, API client -->
+  <script src="/js/utils/constants.js"></script>
+  <script src="/js/i18n/translations.js"></script>
+  <script src="/js/utils/cvEngine.js"></script>
+  <script src="/js/services/api.js"></script>
+
+  <!-- Contexts & Router -->
+  <script type="text/babel" data-presets="react" src="/js/components/Router.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/context/I18nContext.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/context/AuthContext.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/context/ToastContext.jsx"></script>
+
+  <!-- UI Components -->
+  <script type="text/babel" data-presets="react" src="/js/components/Common.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/components/Navbar.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/components/IssueCard.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/components/IssueMap.jsx"></script>
+
+  <!-- Pages & App Shell -->
+  <script type="text/babel" data-presets="react" src="/js/pages/Home.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/pages/Auth.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/pages/Report.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/pages/IssueDetail.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/pages/MyIssues.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/pages/Admin.jsx"></script>
+  <script type="text/babel" data-presets="react" src="/js/App.jsx"></script>
+</body>
+</html>

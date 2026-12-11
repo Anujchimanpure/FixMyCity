@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Fix My City</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = {
+    theme: {
+    extend: {
+      fontFamily: { display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'], sans: ['"DM Sans"', 'system-ui', 'sans-serif'] },
+      colors: {
+        bg: 'var(--bg)', surface: 'var(--surface)', soft: 'var(--soft)', ink: 'var(--ink)', muted: 'var(--muted)', line: 'var(--line)',
+        primary: 'var(--primary)', 'on-primary': 'var(--on-primary)', accent: 'var(--accent)', 'on-accent': 'var(--on-accent)', link: 'var(--link)',
+      },
+    },
+  },
+  plugins: [],
+};
+
+</script>
+<style type="text/tailwindcss">
+
+
+
+
+
+/* Layout concept: road-sign civic look — deep navy ink, signage yellow accent, big confident display type. */
+:root {
+  --bg: #F2F4F3; --surface: #FFFFFF; --soft: #E9EDEC; --ink: #0E2038; --muted: #56677B; --line: #D8DFE3;
+  --primary: #0E2038; --on-primary: #FFFFFF; --accent: #FFC21A; --on-accent: #0E2038; --link: #1456C8;
+  --nav: #0E2038;
+  --red: #C62828; --amber: #A85F00; --blue: #1456C8; --green: #1B7F3B;
+  --grid: #D5DDDA; --mapbg: #E4EAE8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A1626; --surface: #12233A; --soft: #1A2E49; --ink: #EAF0F7; --muted: #93A4B8; --line: #25394F;
+    --primary: #FFC21A; --on-primary: #0E2038; --link: #7FB0FF; --nav: #07101C;
+    --red: #FF7A70; --amber: #FFB84D; --blue: #7FB0FF; --green: #5CD18A; --grid: #1F344D; --mapbg: #0F2036; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A1626; --surface: #12233A; --soft: #1A2E49; --ink: #EAF0F7; --muted: #93A4B8; --line: #25394F;
+  --primary: #FFC21A; --on-primary: #0E2038; --link: #7FB0FF; --nav: #07101C;
+  --red: #FF7A70; --amber: #FFB84D; --blue: #7FB0FF; --green: #5CD18A; --grid: #1F344D; --mapbg: #0F2036; color-scheme: dark;
+}
+
+html, body { background: var(--bg); color: var(--ink); }
+body { @apply font-sans antialiased; }
+h1, h2, h3 { font-family: "Bricolage Grotesque", system-ui, sans-serif; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition active:scale-[.98] disabled:opacity-50; }
+.btn-primary { @apply bg-primary text-on-primary hover:opacity-90; }
+.btn-accent { @apply bg-accent text-on-accent hover:brightness-95; }
+.btn-ghost { @apply border border-line bg-surface text-ink hover:bg-soft; }
+.input { @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none; }
+.panel { @apply rounded-2xl border border-line bg-surface; }
+.label { @apply text-xs font-bold uppercase tracking-wider text-muted; }
+
+.chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .15rem .6rem; font-size: .72rem; font-weight: 700;
+  color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 28%, transparent); }
+.chip::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: var(--c); }
+.chip-solid { background: var(--red); color: var(--surface); border-color: transparent; } .chip-solid::before { background: var(--surface); }
+.pin { width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.pin.urgent { animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(198,40,40,.6), 0 2px 6px rgba(0,0,0,.45); } 100% { box-shadow: 0 0 0 14px rgba(198,40,40,0), 0 2px 6px rgba(0,0,0,.45); } }
+@media (prefers-reduced-motion: reduce) { .pin.urgent { animation: none; } * { transition: none !important; } }
+.demo-map { background-color: var(--mapbg); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 48px 48px; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
+.hero-stripes { background-image: repeating-linear-gradient(-45deg, var(--accent) 0 14px, var(--nav) 14px 28px); }
+
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:2rem;text-align:center;font-family:system-ui">Loading Fix My City…</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+
+const { useState, useEffect, useMemo, useCallback, useRef, createContext, useContext } = React;
+const L = window.L;
+
+/* ---- tiny hash router (replaces react-router-dom) ---- */
+const RouterCtx = createContext({ path: '/', params: {} });
+const parseHash = () => (location.hash.replace(/^#/, '').split('?')[0] || '/');
+function HashRouter({ children }) {
+  const [path, setPath] = useState(parseHash());
+  useEffect(() => { const f = () => { setPath(parseHash()); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  return <RouterCtx.Provider value={{ path, params: {} }}>{children}</RouterCtx.Provider>;
+}
+const useNavigate = () => (to, o = {}) => { if (o.replace) location.replace('#' + to); else location.hash = to; };
+const useParams = () => useContext(RouterCtx).params;
+function matchPath(pattern, p) {
+  if (pattern === '*') return {};
+  const pp = pattern.split('/').filter(Boolean), ap = p.split('/').filter(Boolean);
+  if (pp.length !== ap.length) return null;
+  const params = {};
+  for (let i = 0; i < pp.length; i++) {
+    if (pp[i][0] === ':') params[pp[i].slice(1)] = decodeURIComponent(ap[i]);
+    else if (pp[i] !== ap[i]) return null;
+  }
+  return params;
+}
+function Routes({ children }) {
+  const { path } = useContext(RouterCtx);
+  for (const c of React.Children.toArray(children)) {
+    const params = matchPath(c.props.path, path);
+    if (params) return <RouterCtx.Provider value={{ path, params }}>{c.props.element}</RouterCtx.Provider>;
+  }
+  return null;
+}
+const Route = () => null;
+function Navigate({ to }) { useEffect(() => { location.replace('#' + to); }, [to]); return null; }
+function Link({ to, children, ...rest }) { return <a href={'#' + to} {...rest}>{children}</a>; }
+function NavLink({ to, end, className, children, ...rest }) {
+  const { path } = useContext(RouterCtx);
+  const isActive = end ? path === to : path === to || path.startsWith(to + '/');
+  return <a href={'#' + to} className={typeof className === 'function' ? className({ isActive }) : className} {...rest}>{children}</a>;
+}
+
+/* ---- minimal react-leaflet replacement on top of plain Leaflet ---- */
+const MapCtx = createContext(null);
+const MarkerCtx = createContext(null);
+function MapContainer({ center, zoom, style, className, children }) {
+  const ref = useRef(null);
+  const [map, setMap] = useState(null);
+  useEffect(() => { const m = L.map(ref.current).setView(center, zoom); setMap(m); return () => { m.remove(); }; }, []);
+  return <div ref={ref} style={style} className={className}><MapCtx.Provider value={map}>{map ? children : null}</MapCtx.Provider></div>;
+}
+function TileLayer({ url, attribution }) {
+  const map = useContext(MapCtx);
+  useEffect(() => { const l = L.tileLayer(url, { attribution, maxZoom: 19 }).addTo(map); return () => { l.remove(); }; }, [map, url]);
+  return null;
+}
+function useMapEvents(h) {
+  const map = useContext(MapCtx); const ref = useRef(h); ref.current = h;
+  useEffect(() => { const hs = {}; Object.keys(h).forEach((k) => { hs[k] = (e) => ref.current[k](e); }); map.on(hs); return () => { map.off(hs); }; }, [map]);
+}
+function Marker({ position, icon, children }) {
+  const map = useContext(MapCtx); const [mk, setMk] = useState(null);
+  useEffect(() => { const m = L.marker(position, { icon }).addTo(map); setMk(m); return () => { m.remove(); setMk(null); }; }, [map, position[0], position[1], icon.options.html]);
+  return <MarkerCtx.Provider value={mk}>{children}</MarkerCtx.Provider>;
+}
+function Popup({ children }) {
+  const mk = useContext(MarkerCtx); const [el] = useState(() => document.createElement('div'));
+  useEffect(() => { if (!mk) return; mk.bindPopup(el); return () => { mk.unbindPopup(); }; }, [mk]);
+  return ReactDOM.createPortal(children, el);
+}
+
+/* ---- mock ---- */
+const mock = (() => {
+// In-browser mock of the REST API, used for the hosted live demo (VITE_DEMO=1).
+// Same method signatures and response shapes as real.js — data lives in localStorage.
+const KEY = 'fmc-demo-db-v2';
+const CATS = ['Pothole', 'Garbage', 'Streetlight', 'Water Leakage', 'Other'];
+const STATUSES = ['Reported', 'Acknowledged', 'In Progress', 'Resolved'];
+const uid = () => Math.random().toString(36).slice(2, 10);
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+
+function seed() {
+  const users = [
+    { _id: 'u_admin', name: 'Municipal Admin', email: 'admin@civic.test', password: 'password123', role: 'admin' },
+    { _id: 'u_cit', name: 'Demo Citizen', email: 'citizen@civic.test', password: 'password123', role: 'citizen' },
+    { _id: 'u_ria', name: 'Ria Deshmukh', email: 'ria@civic.test', password: 'password123', role: 'citizen' },
+  ];
+  const mk = (title, category, status, lat, lng, upvotes, by, h, description, address) => ({
+    _id: 'i_' + uid(), title, category, status, description, address, imageUrl: null, location: { lat, lng },
+    reportedBy: { _id: by, name: users.find((u) => u._id === by).name }, upvotes, department: '', comments: [], createdAt: ago(h), updatedAt: ago(h),
+    statusHistory: [{ status: 'Reported', at: ago(h) }, ...(status !== 'Reported' ? [{ status, at: ago(h / 2), by: { name: 'Municipal Admin' } }] : [])],
+  });
+  const issues = [
+    mk('Deep pothole near FC Road signal', 'Pothole', 'Reported', 18.5236, 73.8412, ['u_ria', 'u_cit', 'x1', 'x2', 'x3'], 'u_ria', 30, 'Two-wheelers swerve to avoid it; water collects during rain.', 'FC Road, Shivajinagar'),
+    mk('Garbage not collected for a week', 'Garbage', 'Acknowledged', 18.5167, 73.8563, ['u_cit', 'x1'], 'u_cit', 70, 'Overflowing bins outside the vegetable market.', 'Tulshibaug Market'),
+    mk('Streetlight out on Law College Road', 'Streetlight', 'In Progress', 18.5113, 73.8302, ['u_ria'], 'u_ria', 120, 'Whole stretch is dark after 7pm — unsafe for pedestrians.', 'Law College Rd'),
+    mk('Water pipe leaking onto road', 'Water Leakage', 'Resolved', 18.5308, 73.8474, ['x1', 'x2'], 'u_cit', 200, 'Constant leak for days, wasting water.', 'Ganeshkhind Rd'),
+    mk('Pothole cluster at Swargate bus stop', 'Pothole', 'Reported', 18.5018, 73.8636, ['x1', 'x2', 'x3', 'x4'], 'u_ria', 12, 'Buses slow down sharply; risk of accidents.', 'Swargate'),
+    mk('Drain overflow near Kothrud depot', 'Water Leakage', 'Acknowledged', 18.5074, 73.8077, [], 'u_cit', 40, 'Sewage water on the road.', 'Kothrud'),
+  ];
+  issues[0].comments.push({ _id: 'c1', text: 'Nearly fell off my bike here yesterday. Please prioritise.', createdAt: ago(20), user: { name: 'Demo Citizen', role: 'citizen' } });
+  issues[2].department = 'Electrical';
+  issues[2].comments.push({ _id: 'c2', text: 'Crew scheduled for Thursday evening. Replacement lamp ordered.', createdAt: ago(30), user: { name: 'Municipal Admin', role: 'admin' } });
+  issues[3].department = 'Water Supply';
+  return { users, issues, notifications: [], seq: 1 };
+}
+const load = () => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch {} return seed(); };
+let db = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+const tick = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 120));
+const fail = (m) => new Promise((_, r) => setTimeout(() => r(new Error(m)), 120));
+const sessionUser = () => { try { return db.users.find((u) => u._id === localStorage.getItem('token')); } catch { return null; } };
+const pub = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role });
+const present = (i, uid_) => ({ ...i, upvoteCount: i.upvotes.length, hasUpvoted: i.upvotes.includes(uid_) });
+
+// Fake "AI": looks at the file name for hints; otherwise low confidence -> 'Other'. (Real model lives in ai-service/)
+function fakeClassify(file) {
+  const n = (file?.name || '').toLowerCase();
+  const rules = [['Pothole', /pothole|road|crack|hole/], ['Garbage', /garbage|trash|waste|dump|litter/], ['Streetlight', /light|lamp|pole/], ['Water Leakage', /water|leak|pipe|drain|flood/]];
+  for (const [c, re] of rules) if (re.test(n)) return { category: c, confidence: 0.87, fallback: false };
+  return { category: 'Other', confidence: 0.31, fallback: true };
+}
+const fileToDataUrl = (file) => new Promise((res) => {
+  if (!file) return res(null);
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => { const s = Math.min(1, 640 / img.width); const c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.7)); };
+    img.onerror = () => res(null); img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+});
+
+return {
+  demo: true,
+  async register({ name, email, password }) {
+    if (!name || !email || !password || password.length < 6) return fail('Name, email and a password of 6+ characters are required');
+    if (db.users.some((u) => u.email === email.toLowerCase())) return fail('Email already registered');
+    const user = { _id: 'u_' + uid(), name, email: email.toLowerCase(), password, role: 'citizen' };
+    db.users.push(user); save(); return tick({ token: user._id, user: pub(user) });
+  },
+  async login({ email, password }) {
+    const u = db.users.find((x) => x.email === (email || '').toLowerCase() && x.password === password);
+    return u ? tick({ token: u._id, user: pub(u) }) : fail('Invalid email or password');
+  },
+  async me() { const u = sessionUser(); return u ? tick({ user: pub(u) }) : fail('Not authenticated'); },
+  async listIssues(p = {}) {
+    const me = sessionUser(); let list = db.issues.slice();
+    if (p.category) list = list.filter((i) => i.category === p.category);
+    if (p.status) list = list.filter((i) => i.status === p.status);
+    if (p.mine && me) list = list.filter((i) => i.reportedBy._id === me._id);
+    if (p.q) list = list.filter((i) => i.title.toLowerCase().includes(p.q.toLowerCase()));
+    list = list.map((i) => present(i, me?._id));
+    list.sort(p.sort === 'upvotes' ? (a, b) => b.upvoteCount - a.upvoteCount : (a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return tick(list);
+  },
+  async getIssue(id) { const i = db.issues.find((x) => x._id === id); return i ? tick(present(i, sessionUser()?._id)) : fail('Issue not found'); },
+  async classify(file) { return tick(fakeClassify(file)); },
+  async createIssue(o, file) {
+    const me = sessionUser(); if (!me) return fail('Not authenticated');
+    if (!o.title || o.lat == null) return fail('Title and location are required');
+    const ai = file ? fakeClassify(file) : null;
+    const issue = {
+      _id: 'i_' + uid(), title: o.title, description: o.description || '', address: o.address,
+      category: CATS.includes(o.category) ? o.category : ai?.category || 'Other', aiSuggestedCategory: ai?.category, aiConfidence: ai?.confidence,
+      imageUrl: await fileToDataUrl(file), department: '', comments: [], location: { lat: +o.lat, lng: +o.lng }, status: 'Reported',
+      reportedBy: { _id: me._id, name: me.name }, upvotes: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      statusHistory: [{ status: 'Reported', at: new Date().toISOString() }],
+    };
+    db.issues.unshift(issue); save(); return tick(present(issue, me._id));
+  },
+  async upvote(id) {
+    const me = sessionUser(); if (!me) return fail('Not authenticated');
+    const i = db.issues.find((x) => x._id === id); const has = i.upvotes.includes(me._id);
+    i.upvotes = has ? i.upvotes.filter((u) => u !== me._id) : [...i.upvotes, me._id]; save();
+    return tick({ upvoteCount: i.upvotes.length, hasUpvoted: !has });
+  },
+  async addComment(id, text) {
+    const me = sessionUser(); if (!me) return fail('Not authenticated');
+    if (!text?.trim()) return fail('Comment cannot be empty');
+    const i = db.issues.find((x) => x._id === id);
+    const c = { _id: 'c_' + uid(), text: text.trim().slice(0, 600), createdAt: new Date().toISOString(), user: { name: me.name, role: me.role } };
+    i.comments.push(c); save(); return tick(c);
+  },
+  async updateStatus(id, status, note, department) {
+    const me = sessionUser(); if (me?.role !== 'admin') return fail('Admin access required');
+    const i = db.issues.find((x) => x._id === id); if (!STATUSES.includes(status)) return fail('Invalid status');
+    if (department !== undefined) i.department = department;
+    if (i.status !== status) {
+      i.status = status; i.updatedAt = new Date().toISOString();
+      i.statusHistory.push({ status, note, at: i.updatedAt, by: { name: me.name } });
+      const ids = new Set([i.reportedBy._id, ...i.upvotes]);
+      ids.forEach((userId) => db.notifications.unshift({ _id: 'n_' + uid(), userId, issueId: id, message: `Issue "${i.title}" is now: ${status}`, isRead: false, createdAt: i.updatedAt }));
+    }
+    save();
+    return tick(present(i, me._id));
+  },
+  async stats() {
+    const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0])); const byCategory = Object.fromEntries(CATS.map((c) => [c, 0]));
+    db.issues.forEach((i) => { byStatus[i.status]++; byCategory[i.category]++; });
+    return tick({ total: db.issues.length, pending: db.issues.length - byStatus.Resolved, resolved: byStatus.Resolved, byStatus, byCategory });
+  },
+  async notifications() { const me = sessionUser(); return tick(db.notifications.filter((n) => n.userId === me?._id)); },
+  async markRead() { const me = sessionUser(); db.notifications.forEach((n) => { if (n.userId === me?._id) n.isRead = true; }); save(); return tick({ ok: true }); },
+  resetDemo() { db = seed(); save(); },
+};
+})();
+/* ---- api ---- */
+
+
+const api = mock;
+const CATEGORIES = ['Pothole', 'Garbage', 'Streetlight', 'Water Leakage', 'Other'];
+const STATUSES = ['Reported', 'Acknowledged', 'In Progress', 'Resolved'];
+const DEPARTMENTS = ['Roads', 'Sanitation', 'Electrical', 'Water Supply'];
+const STATUS_VAR = { Reported: 'var(--red)', Acknowledged: 'var(--amber)', 'In Progress': 'var(--blue)', Resolved: 'var(--green)' };
+const CATEGORY_ICON = { Pothole: '🕳️', Garbage: '🗑️', Streetlight: '💡', 'Water Leakage': '💧', Other: '📍' };
+const URGENT_VOTES = 5;
+const isUrgent = (i) => i.status !== 'Resolved' && i.upvoteCount >= URGENT_VOTES;
+
+function distanceM(a, b) {
+  const R = 6371000, rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function avgFixDays(issues) {
+  const d = issues.filter((i) => i.status === 'Resolved').map((i) => {
+    const r = [...i.statusHistory].reverse().find((h) => h.status === 'Resolved');
+    return r ? (new Date(r.at) - new Date(i.createdAt)) / 864e5 : null;
+  }).filter((x) => x != null && x >= 0);
+  return d.length ? d.reduce((a, b) => a + b, 0) / d.length : null;
+}
+const timeAgo = (iso) => {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m ago`;
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86400)}d ago`;
+};
+
+/* ---- AuthContext ---- */
+
+
+
+const Ctx = createContext(null);
+const useAuth = () => useContext(Ctx);
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return setReady(true);
+    api.me().then((r) => setUser(r.user)).catch(() => localStorage.removeItem('token')).finally(() => setReady(true));
+  }, []);
+  const finish = (r) => { localStorage.setItem('token', r.token); setUser(r.user); return r.user; };
+  const login = useCallback((b) => api.login(b).then(finish), []);
+  const register = useCallback((b) => api.register(b).then(finish), []);
+  const logout = () => { localStorage.removeItem('token'); setUser(null); };
+  return <Ctx.Provider value={{ user, ready, login, register, logout }}>{children}</Ctx.Provider>;
+}
+
+/* ---- Chips ---- */
+
+const StatusChip = ({ status }) => <span className="chip" style={{ '--c': STATUS_VAR[status] }}>{status}</span>;
+const UrgentChip = ({ issue }) => (isUrgent(issue) ? <span className="chip chip-solid">Urgent</span> : null);
+
+/* ---- Logo ---- */
+function Logo({ size = 34 }) {
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="#FFC21A" />
+        <path d="M20 8c-5.5 0-9.5 4.1-9.5 9.4 0 6.6 7.4 13 8.6 14a1.4 1.4 0 0 0 1.8 0c1.2-1 8.6-7.4 8.6-14C29.5 12.1 25.5 8 20 8Z" fill="#0E2038" />
+        <path d="m15.8 17.6 3 3 5.6-5.6" fill="none" stroke="#FFC21A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="font-display text-xl font-extrabold tracking-tight text-white">Fix My City</span>
+    </span>
+  );
+}
+
+/* ---- UpvoteButton ---- */
+
+
+
+
+
+function UpvoteButton({ issue, onChange, big }) {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const click = async (e) => {
+    e.preventDefault();
+    if (!user) return nav('/login');
+    setBusy(true);
+    try { const r = await api.upvote(issue._id); onChange?.({ ...issue, ...r }); } finally { setBusy(false); }
+  };
+  return (
+    <button onClick={click} disabled={busy} aria-pressed={issue.hasUpvoted} aria-label={`Upvote, ${issue.upvoteCount} so far`}
+      className={`flex shrink-0 flex-col items-center justify-center rounded-xl border-2 font-display font-extrabold transition active:scale-95 ${big ? 'h-16 w-14 text-lg' : 'h-14 w-12'} ${issue.hasUpvoted ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface text-ink hover:border-ink'}`}>
+      <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M7 0 14 10H0Z" fill="currentColor" /></svg>
+      <span className="text-base leading-tight">{issue.upvoteCount}</span>
+    </button>
+  );
+}
+
+/* ---- IssueCard ---- */
+
+
+
+
+
+function IssueCard({ issue, onChange }) {
+  return (
+    <div className="panel flex gap-3 p-3 transition hover:border-ink">
+      <UpvoteButton issue={issue} onChange={onChange} />
+      <div className="min-w-0 flex-1">
+        <Link to={`/issue/${issue._id}`} className="block font-display text-[15px] font-bold leading-snug hover:underline">{issue.title}</Link>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <StatusChip status={issue.status} /><UrgentChip issue={issue} />
+          <span>{CATEGORY_ICON[issue.category]} {issue.category}</span><span>· {timeAgo(issue.createdAt)}</span>
+          {issue.comments?.length > 0 && <span>· 💬 {issue.comments.length}</span>}
+        </div>
+        {issue.address && <p className="mt-1 truncate text-xs text-muted">📍 {issue.address}</p>}
+      </div>
+      {issue.imageUrl && <img src={issue.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />}
+    </div>
+  );
+}
+
+/* ---- IssueMap ---- */
+
+
+
+
+
+
+const pinIcon = (issue) => L.divIcon({
+  className: '', iconSize: [24, 24], iconAnchor: [12, 24], popupAnchor: [0, -24],
+  html: `<div class="pin ${isUrgent(issue) ? 'urgent' : ''}" style="background:${STATUS_VAR[issue.status] || '#475569'}"></div>`,
+});
+const pickedIcon = L.divIcon({ className: '', iconSize: [24, 24], iconAnchor: [12, 24], html: '<div class="pin" style="background:var(--accent);border-color:var(--ink)"></div>' });
+const PUNE = [18.5204, 73.8567];
+function Picker({ onPick }) { useMapEvents({ click: (e) => onPick?.(e.latlng) }); return null; }
+
+function IssueMap({ issues = [], height = 460, center = PUNE, zoom = 13, onPick, picked }) {
+  return (
+    <MapContainer center={picked ? [picked.lat, picked.lng] : center} zoom={zoom} style={{ height, width: '100%' }} className={`z-0 rounded-2xl border border-line `}>
+      {/* The hosted demo sandbox blocks tile images, so the demo uses a plain grid; the real app uses OpenStreetMap tiles. */}
+      {<TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />}
+      {onPick && <Picker onPick={onPick} />}
+      {picked && <Marker position={[picked.lat, picked.lng]} icon={pickedIcon} />}
+      {issues.map((i) => (
+        <Marker key={i._id} position={[i.location.lat, i.location.lng]} icon={pinIcon(i)}>
+          <Popup>
+            <div className="space-y-1 text-sm">
+              <div className="font-display font-bold">{CATEGORY_ICON[i.category]} {i.title}</div>
+              <div className="flex items-center gap-2"><StatusChip status={i.status} /><span className="text-xs">▲ {i.upvoteCount}</span></div>
+              <Link to={`/issue/${i._id}`} className="font-bold text-link">Open issue →</Link>
+            </div>
+          </Popup>
+        </Marker>
+      ))}
+    </MapContainer>
+  );
+}
+
+/* ---- Navbar ---- */
+
+
+
+
+
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  const flip = () => {
+    const next = dark ? 'light' : 'dark'; setDark(!dark); document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch {}
+  };
+  return <button onClick={flip} aria-label="Toggle dark mode" className="grid h-9 w-9 place-items-center rounded-lg text-lg text-white hover:bg-white/10">{dark ? '☀️' : '🌙'}</button>;
+}
+
+function Navbar() {
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!user) return setUnread(0);
+    const load = () => api.notifications().then((n) => setUnread(n.filter((x) => !x.isRead).length)).catch(() => {});
+    load(); const t = setInterval(load, 15000); return () => clearInterval(t);
+  }, [user]);
+  const link = ({ isActive }) => `rounded-lg px-3 py-1.5 text-sm font-bold ${isActive ? 'bg-white text-[#0E2038]' : 'text-white/80 hover:bg-white/10 hover:text-white'}`;
+  return (
+    <header className="sticky top-0 z-[1000] bg-[var(--nav)] shadow-md" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2.5">
+        <Link to="/" className="mr-4"><Logo /></Link>
+        <NavLink to="/" end className={link}>Explore</NavLink>
+        {user && <NavLink to="/my" className={link}>My activity{unread > 0 && <span className="ml-1.5 rounded-full bg-accent px-1.5 text-xs text-on-accent">{unread}</span>}</NavLink>}
+        {user?.role === 'admin' && <NavLink to="/admin" className={link}>Admin</NavLink>}
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          <Link to={user ? '/report' : '/login'} className="btn btn-accent !py-2">+ Report</Link>
+          {user ? <button className="rounded-lg px-3 py-2 text-sm font-bold text-white/80 hover:bg-white/10" onClick={() => { logout(); nav('/'); }}>Logout</button>
+            : <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-bold text-white/80 hover:bg-white/10">Login</Link>}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* ---- Home ---- */
+
+
+
+
+
+
+
+const STEPS = [
+  ['Snap it', 'Take a photo and drop a pin. It takes under a minute.'],
+  ['AI sorts it', 'Our model suggests the category: pothole, garbage, streetlight or leak.'],
+  ['Neighbours back it', 'Upvote instead of duplicating. Urgent issues rise to the top.'],
+  ['City fixes it', 'Staff assign a department and update status. You get notified.'],
+];
+
+function Home() {
+  const { user } = useAuth();
+  const [all, setAll] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [cat, setCat] = useState('');
+  const [status, setStatus] = useState('');
+  const [sort, setSort] = useState('votes');
+  const [q, setQ] = useState('');
+
+  useEffect(() => { api.listIssues({ sort: 'new' }).then(setAll).finally(() => setLoading(false)); }, []);
+  const update = (u) => setAll((l) => l.map((i) => (i._id === u._id ? { ...i, ...u } : i)));
+
+  const shown = useMemo(() => {
+    let l = all.filter((i) => (!cat || i.category === cat) && (!status || i.status === status) && (!q || i.title.toLowerCase().includes(q.toLowerCase())));
+    l = [...l].sort(sort === 'votes' ? (a, b) => b.upvoteCount - a.upvoteCount : (a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return l;
+  }, [all, cat, status, sort, q]);
+
+  const resolved = all.filter((i) => i.status === 'Resolved').length;
+  const urgent = all.filter(isUrgent).length;
+  const fix = avgFixDays(all);
+  const heroes = useMemo(() => {
+    const m = {};
+    all.forEach((i) => { const n = i.reportedBy?.name; if (!n) return; m[n] ??= { name: n, reports: 0, fixed: 0, votes: 0 }; m[n].reports++; m[n].votes += i.upvoteCount; if (i.status === 'Resolved') m[n].fixed++; });
+    return Object.values(m).sort((a, b) => b.reports + b.votes - (a.reports + a.votes)).slice(0, 4);
+  }, [all]);
+
+  return (
+    <div className="space-y-10">
+      <section className="overflow-hidden rounded-3xl border border-line bg-[var(--nav)] text-white">
+        <div className="hero-stripes h-2.5" />
+        <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-5">
+          <div className="min-w-0 lg:col-span-3">
+            <p className="label !text-accent">Pune · Community-powered civic repair</p>
+            <h1 className="mt-3 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">Your street.<br />Your voice.<br /><span className="text-accent">Fixed.</span></h1>
+            <p className="mt-4 max-w-xl text-base text-white/75">Report potholes, garbage, broken streetlights and leaks with a photo and a pin. See what neighbours have already flagged, back it with an upvote, and watch it get fixed.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to={user ? '/report' : '/register'} className="btn btn-accent !px-6 !py-3 text-base">Report an issue</Link>
+              <a href="#map" className="btn !border !border-white/30 !px-6 !py-3 text-base text-white hover:bg-white/10">Browse the map</a>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 self-end lg:col-span-2">
+            {[['Reported', all.length], ['Fixed', resolved], ['Urgent now', urgent], ['Avg days to fix', fix == null ? '–' : fix.toFixed(1)]].map(([k, v]) => (
+              <div key={k} className="rounded-2xl bg-white/10 p-4">
+                <dd className="font-display text-4xl font-extrabold tabular-nums">{v}</dd>
+                <dt className="mt-1 text-xs font-bold uppercase tracking-wider text-white/65">{k}</dt>
+              </div>))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="map" className="scroll-mt-24">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div><h2 className="text-2xl font-extrabold sm:text-3xl">Live issues near you</h2>
+            <p className="text-sm text-muted">Tap a pin or a card. One upvote per person keeps the ranking honest.</p></div>
+          <input className="input max-w-xs" placeholder="Search issues…" aria-label="Search issues" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <button onClick={() => setCat('')} className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${!cat ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface hover:bg-soft'}`}>All</button>
+          {CATEGORIES.map((c) => <button key={c} onClick={() => setCat(cat === c ? '' : c)} className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${cat === c ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface hover:bg-soft'}`}>{CATEGORY_ICON[c]} {c}</button>)}
+          <span className="mx-1 hidden h-6 w-px bg-line sm:block" />
+          <select className="input !w-auto !py-1.5" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Any status</option><option>Reported</option><option>Acknowledged</option><option>In Progress</option><option>Resolved</option></select>
+          <select className="input !w-auto !py-1.5" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="votes">Most upvoted</option><option value="new">Newest</option></select>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-5">
+          <div className="min-w-0 lg:col-span-3"><IssueMap issues={shown} height={540} /></div>
+          <div className="max-h-[540px] min-w-0 space-y-2.5 overflow-y-auto pr-1 lg:col-span-2">
+            {loading ? <p className="text-muted">Loading…</p> : shown.length === 0 ? <p className="panel p-5 text-muted">No issues match these filters.</p> : shown.map((i) => <IssueCard key={i._id} issue={i} onChange={update} />)}
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+          {[['Reported', 'red'], ['Acknowledged', 'amber'], ['In Progress', 'blue'], ['Resolved', 'green']].map(([s, c]) => <span key={s} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: `var(--${c})` }} />{s}</span>)}
+          <span className="flex items-center gap-1.5">Pulsing pin = Urgent (5+ upvotes)</span>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-2xl font-extrabold sm:text-3xl">How Fix My City works</h2>
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map(([t, d], i) => (
+            <li key={t} className="panel p-5">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-accent font-display text-lg font-extrabold text-on-accent">{i + 1}</span>
+              <h3 className="mt-3 text-lg font-bold">{t}</h3><p className="mt-1 text-sm text-muted">{d}</p>
+            </li>))}
+        </ol>
+      </section>
+
+      {heroes.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-2xl font-extrabold sm:text-3xl">Neighbourhood heroes</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {heroes.map((h, i) => (
+              <div key={h.name} className="panel flex items-center gap-3 p-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary font-display text-lg font-extrabold text-on-primary">{h.name[0]}</span>
+                <div className="min-w-0"><div className="truncate font-bold">{i === 0 ? '🏆 ' : ''}{h.name}</div><div className="text-xs text-muted">{h.reports} reported · {h.fixed} fixed · {h.votes} upvotes</div></div>
+              </div>))}
+          </div>
+        </section>
+      )}
+
+      <footer className="border-t border-line pt-6 text-sm text-muted">
+        <b className="font-display text-ink">Fix My City</b> · A capstone project in civic tech · Built with React, Node, MongoDB and a Flask AI service.
+      </footer>
+    </div>
+  );
+}
+
+/* ---- Auth ---- */
+
+
+
+
+
+function Auth({ mode }) {
+  const { login, register } = useAuth();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const isLogin = mode === 'login';
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try { const u = await (isLogin ? login(form) : register(form)); nav(u.role === 'admin' ? '/admin' : '/'); }
+    catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  const quick = (email) => setForm({ ...form, email, password: 'password123' });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  return (
+    <div className="mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-line bg-surface md:grid-cols-2">
+      <div className="hidden bg-[var(--nav)] p-8 text-white md:block">
+        <div className="hero-stripes mb-6 h-2 rounded" />
+        <h2 className="text-3xl font-extrabold leading-tight">Small reports.<br /><span className="text-accent">Real repairs.</span></h2>
+        <ul className="mt-6 space-y-3 text-sm text-white/80">
+          <li>📸 Report with a photo and exact location</li><li>▲ Upvote what matters most</li><li>🔔 Get notified when it's fixed</li>
+        </ul>
+      </div>
+      <form onSubmit={submit} className="space-y-3 p-6 sm:p-8">
+        <h1 className="text-2xl font-extrabold">{isLogin ? 'Welcome back' : 'Join Fix My City'}</h1>
+        {!isLogin && <div><label htmlFor="name" className="label">Full name</label><input id="name" className="input mt-1" value={form.name} onChange={set('name')} required /></div>}
+        <div><label htmlFor="email" className="label">Email</label><input id="email" className="input mt-1" type="email" value={form.email} onChange={set('email')} required /></div>
+        <div><label htmlFor="pw" className="label">Password</label><input id="pw" className="input mt-1" type="password" value={form.password} onChange={set('password')} required minLength={6} /></div>
+        {err && <p className="text-sm font-medium text-[var(--red)]" role="alert">{err}</p>}
+        <button className="btn btn-primary w-full" disabled={busy}>{busy ? 'Please wait…' : isLogin ? 'Login' : 'Create account'}</button>
+        <p className="text-center text-sm text-muted">{isLogin ? <>New here? <Link className="font-bold text-link" to="/register">Create an account</Link></> : <>Already a member? <Link className="font-bold text-link" to="/login">Login</Link></>}</p>
+        {isLogin && api.demo && (
+          <div className="flex gap-2 border-t border-line pt-3">
+            <button type="button" className="btn btn-ghost flex-1 !text-xs" onClick={() => quick('citizen@civic.test')}>Fill citizen login</button>
+            <button type="button" className="btn btn-ghost flex-1 !text-xs" onClick={() => quick('admin@civic.test')}>Fill admin login</button>
+          </div>)}
+      </form>
+    </div>
+  );
+}
+
+/* ---- Report ---- */
+
+
+
+
+
+
+function Report() {
+  const nav = useNavigate();
+  const [form, setForm] = useState({ title: '', description: '', category: '', address: '' });
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [ai, setAi] = useState(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [pos, setPos] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState([]);
+  useEffect(() => { api.listIssues({}).then(setAll); }, []);
+
+  const pick = async (f) => {
+    if (!f) return;
+    setFile(f); setPreview(URL.createObjectURL(f)); setAi(null); setAiBusy(true);
+    try { const r = await api.classify(f); setAi(r); if (!r.fallback) setForm((s) => ({ ...s, category: r.category })); }
+    catch { setAi({ fallback: true, category: 'Other', confidence: 0 }); } finally { setAiBusy(false); }
+  };
+  const gps = () => navigator.geolocation?.getCurrentPosition(
+    (p) => setPos({ lat: p.coords.latitude, lng: p.coords.longitude }),
+    () => setErr('Could not read GPS. Click the map to drop a pin instead.'));
+
+  // Duplicate detection: open issues of the same category within 250 m.
+  const nearby = useMemo(() => (!pos || !form.category ? [] : all.filter((i) => i.status !== 'Resolved' && i.category === form.category && distanceM(pos, i.location) <= 250)
+    .map((i) => ({ ...i, dist: Math.round(distanceM(pos, i.location)) }))), [pos, form.category, all]);
+  const upd = (u) => setAll((l) => l.map((i) => (i._id === u._id ? { ...i, ...u } : i)));
+
+  const submit = async (e) => {
+    e.preventDefault(); setErr('');
+    if (!pos) return setErr('Set a location first: use GPS or click the map.');
+    setBusy(true);
+    try { const issue = await api.createIssue({ ...form, category: form.category || undefined, lat: pos.lat, lng: pos.lng }, file); nav(`/issue/${issue._id}`); }
+    catch (x) { setErr(x.message); setBusy(false); }
+  };
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  return (
+    <form onSubmit={submit} className="grid gap-5 lg:grid-cols-2">
+      <div className="min-w-0 space-y-4">
+        <h1 className="text-3xl font-extrabold">Report an issue</h1>
+        <div className="panel space-y-3 p-5">
+          <label className="label" htmlFor="photo">1 · Photo</label>
+          <label htmlFor="photo" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
+            className="flex min-h-[9rem] cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed border-line bg-soft text-center text-sm text-muted hover:border-ink">
+            {preview ? <img src={preview} alt="Selected issue" className="max-h-60 w-full object-cover" /> : <><span className="text-3xl">📸</span><b className="text-ink">Drop a photo or tap to upload</b><span>JPG or PNG, up to 8 MB</span></>}
+          </label>
+          <input id="photo" type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files[0])} />
+          {aiBusy && <p className="text-sm text-muted">🤖 Analysing photo…</p>}
+          {ai && <p className="rounded-xl bg-soft px-3 py-2 text-sm">🤖 {ai.fallback ? 'The AI is not confident enough. Please choose the category yourself.' : <>AI suggests <b>{ai.category}</b> ({Math.round(ai.confidence * 100)}% sure). You can change it below.</>}</p>}
+        </div>
+        <div className="panel space-y-3 p-5">
+          <span className="label">2 · Details</span>
+          <input className="input" aria-label="Title" placeholder="Short title, e.g. Pothole near school gate" value={form.title} onChange={set('title')} required />
+          <textarea className="input" aria-label="Description" rows={3} placeholder="What's wrong, and how does it affect people?" value={form.description} onChange={set('description')} />
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Category">
+            {CATEGORIES.map((c) => <button type="button" key={c} role="radio" aria-checked={form.category === c} onClick={() => setForm({ ...form, category: c })}
+              className={`rounded-full border px-3.5 py-1.5 text-sm font-bold ${form.category === c ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface hover:bg-soft'}`}>{c}</button>)}
+          </div>
+          <input className="input" aria-label="Landmark" placeholder="Landmark or address (optional)" value={form.address} onChange={set('address')} />
+        </div>
+      </div>
+      <div className="min-w-0 space-y-4 lg:pt-12">
+        <div className="panel space-y-3 p-5">
+          <div className="flex items-center justify-between gap-2"><span className="label">3 · Location</span><button type="button" className="btn btn-ghost !py-1.5" onClick={gps}>📡 Use my GPS</button></div>
+          <IssueMap height={340} onPick={setPos} picked={pos} issues={all.filter((i) => i.status !== 'Resolved')} />
+          <p className="text-xs text-muted">{pos ? `Pin set at ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` : 'Click the map to drop a pin on the exact spot.'}</p>
+        </div>
+        {nearby.length > 0 && (
+          <div className="rounded-2xl border-2 border-accent bg-surface p-4" role="status">
+            <h2 className="text-lg font-bold">Already reported nearby</h2>
+            <p className="mb-3 text-sm text-muted">Upvote instead of filing a duplicate. It lifts the existing report up the queue.</p>
+            <div className="space-y-2">
+              {nearby.map((i) => (
+                <div key={i._id} className="flex items-center gap-3 rounded-xl bg-soft p-2.5">
+                  <UpvoteButton issue={i} onChange={upd} />
+                  <div className="min-w-0 flex-1"><Link to={`/issue/${i._id}`} className="block font-bold hover:underline">{i.title}</Link><span className="text-xs text-muted">{i.dist} m away · {i.status}</span></div>
+                </div>))}
+            </div>
+          </div>)}
+        {err && <p className="text-sm font-medium text-[var(--red)]" role="alert">{err}</p>}
+        <button className="btn btn-primary w-full !py-3.5 text-base" disabled={busy}>{busy ? 'Submitting…' : nearby.length ? 'It is different, submit anyway' : 'Submit report'}</button>
+      </div>
+    </form>
+  );
+}
+
+/* ---- IssueDetail ---- */
+
+
+
+
+
+
+
+
+function IssueDetail() {
+  const { id } = useParams();
+  const { user } = useAuth();
+  const [issue, setIssue] = useState(null);
+  const [err, setErr] = useState('');
+  const [text, setText] = useState('');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { api.getIssue(id).then(setIssue).catch((e) => setErr(e.message)); }, [id]);
+
+  if (err) return <p className="panel p-6 font-medium text-[var(--red)]">{err}</p>;
+  if (!issue) return <p className="text-muted">Loading…</p>;
+  const reached = STATUSES.indexOf(issue.status);
+
+  const share = async () => {
+    const url = location.href;
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    catch { window.prompt?.('Copy this link', url); }
+  };
+  const post = async (e) => {
+    e.preventDefault(); if (!text.trim()) return;
+    const c = await api.addComment(id, text); setIssue({ ...issue, comments: [...(issue.comments || []), c] }); setText('');
+  };
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-5">
+      <div className="min-w-0 space-y-5 lg:col-span-3">
+        <Link to="/" className="text-sm font-bold text-link">← All issues</Link>
+        <div className="panel space-y-4 p-5 sm:p-6">
+          <div className="flex items-start gap-4">
+            <UpvoteButton big issue={issue} onChange={(u) => setIssue({ ...issue, ...u })} />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{issue.title}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                <StatusChip status={issue.status} /><UrgentChip issue={issue} />
+                <span>{CATEGORY_ICON[issue.category]} {issue.category}</span><span>· {issue.reportedBy?.name}</span><span>· {timeAgo(issue.createdAt)}</span>
+              </div>
+              {issue.department && <p className="mt-2 text-sm">Assigned to <b>{issue.department} department</b></p>}
+            </div>
+            <button onClick={share} className="btn btn-ghost !px-3 !py-2 shrink-0">{copied ? '✓ Copied' : '🔗 Share'}</button>
+          </div>
+          {issue.imageUrl && <img src={issue.imageUrl} alt={issue.title} className="max-h-96 w-full rounded-xl object-cover" />}
+          <p className="whitespace-pre-line leading-relaxed">{issue.description || 'No description provided.'}</p>
+          {issue.aiSuggestedCategory && <p className="text-xs text-muted">🤖 AI suggested {issue.aiSuggestedCategory} ({Math.round((issue.aiConfidence || 0) * 100)}% confidence)</p>}
+        </div>
+
+        <div className="panel p-5 sm:p-6">
+          <h2 className="mb-4 text-lg font-bold">Progress</h2>
+          <ol className="flex items-start">
+            {STATUSES.map((s, i) => (
+              <li key={s} className="flex flex-1 items-start last:flex-none">
+                <div className="flex w-16 flex-col items-center text-center">
+                  <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-extrabold ${i <= reached ? 'bg-accent text-on-accent' : 'bg-soft text-muted'}`}>{i <= reached ? '✓' : i + 1}</span>
+                  <span className="mt-1 text-[11px] font-medium leading-tight">{s}</span>
+                </div>
+                {i < STATUSES.length - 1 && <div className={`mt-4 h-1 flex-1 rounded ${i < reached ? 'bg-accent' : 'bg-soft'}`} />}
+              </li>))}
+          </ol>
+          <ul className="mt-4 space-y-1 text-xs text-muted">
+            {[...issue.statusHistory].reverse().map((h, i) => <li key={i}>• <b className="text-ink">{h.status}</b> · {new Date(h.at).toLocaleString()}{h.by?.name ? ` · ${h.by.name}` : ''}{h.note ? ` · “${h.note}”` : ''}</li>)}
+          </ul>
+        </div>
+
+        <div className="panel p-5 sm:p-6">
+          <h2 className="mb-4 text-lg font-bold">Discussion ({issue.comments?.length || 0})</h2>
+          <ul className="space-y-3">
+            {(issue.comments || []).map((c) => (
+              <li key={c._id} className="flex gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-extrabold text-on-primary">{c.user?.name?.[0]}</span>
+                <div className="min-w-0 flex-1 rounded-xl bg-soft px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2 text-sm"><b>{c.user?.name}</b>
+                    {c.user?.role === 'admin' && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-on-accent">Official</span>}
+                    <span className="text-xs text-muted">{timeAgo(c.createdAt)}</span></div>
+                  <p className="mt-0.5 break-words text-sm">{c.text}</p>
+                </div>
+              </li>))}
+            {!issue.comments?.length && <li className="text-sm text-muted">No comments yet. Add details that help the crew find and fix it.</li>}
+          </ul>
+          {user ? (
+            <form onSubmit={post} className="mt-4 flex gap-2">
+              <input className="input" aria-label="Add a comment" placeholder="Add a comment or update…" maxLength={600} value={text} onChange={(e) => setText(e.target.value)} />
+              <button className="btn btn-primary" disabled={!text.trim()}>Post</button>
+            </form>) : <p className="mt-4 text-sm text-muted"><Link className="font-bold text-link" to="/login">Login</Link> to join the discussion.</p>}
+        </div>
+      </div>
+      <div className="min-w-0 space-y-3 lg:col-span-2">
+        <IssueMap issues={[issue]} center={[issue.location.lat, issue.location.lng]} zoom={16} height={380} />
+        {issue.address && <p className="text-sm text-muted">📍 {issue.address}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ---- MyIssues ---- */
+
+
+
+
+
+function MyIssues() {
+  const [issues, setIssues] = useState([]);
+  const [notes, setNotes] = useState([]);
+  useEffect(() => {
+    api.listIssues({ mine: 1, sort: 'new' }).then(setIssues);
+    api.notifications().then((n) => { setNotes(n); if (n.some((x) => !x.isRead)) api.markRead(); });
+  }, []);
+  const fixed = issues.filter((i) => i.status === 'Resolved').length;
+  const votes = issues.reduce((a, i) => a + i.upvoteCount, 0);
+  return (
+    <div className="space-y-5">
+      <h1 className="text-3xl font-extrabold">My activity</h1>
+      <div className="grid grid-cols-3 gap-3">
+        {[['Reported', issues.length], ['Fixed', fixed], ['Upvotes earned', votes]].map(([k, v]) => <div key={k} className="panel p-4"><div className="font-display text-3xl font-extrabold tabular-nums">{v}</div><div className="label mt-1">{k}</div></div>)}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <section className="min-w-0 space-y-2.5 lg:col-span-2">
+          <h2 className="text-xl font-bold">Issues I reported</h2>
+          {issues.length === 0 ? <p className="panel p-5 text-muted">Nothing yet. <Link className="font-bold text-link" to="/report">Report your first issue →</Link></p>
+            : issues.map((i) => <IssueCard key={i._id} issue={i} onChange={(u) => setIssues((l) => l.map((x) => (x._id === u._id ? { ...x, ...u } : x)))} />)}
+        </section>
+        <section className="min-w-0">
+          <h2 className="mb-2.5 text-xl font-bold">Notifications</h2>
+          <div className="panel divide-y divide-line overflow-hidden">
+            {notes.length === 0 ? <p className="p-4 text-sm text-muted">No updates yet. You'll hear here when an issue you reported or upvoted changes status.</p>
+              : notes.map((n) => <Link key={n._id} to={`/issue/${n.issueId}`} className={`block p-3.5 text-sm hover:bg-soft ${n.isRead ? '' : 'bg-soft font-bold'}`}>{n.message}<div className="text-xs font-normal text-muted">{timeAgo(n.createdAt)}</div></Link>)}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Admin ---- */
+
+
+
+
+
+function Admin() {
+  const [issues, setIssues] = useState([]);
+  const [f, setF] = useState({ category: '', status: '', urgent: false });
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const load = useCallback(() => api.listIssues({ sort: 'upvotes' }).then(setIssues), []);
+  useEffect(() => { load(); }, [load]);
+
+  const shown = useMemo(() => issues.filter((i) => (!f.category || i.category === f.category) && (!f.status || i.status === f.status) && (!f.urgent || isUrgent(i))), [issues, f]);
+  const by = (k, vals) => Object.fromEntries(vals.map((v) => [v, issues.filter((i) => i[k] === v).length]));
+  const byStatus = by('status', STATUSES), byCat = by('category', CATEGORIES);
+  const fix = avgFixDays(issues);
+  const pending = issues.length - byStatus.Resolved;
+  const flash = (m) => { setMsg(m); setTimeout(() => setMsg(''), 3500); };
+
+  const patch = async (i, status, department) => {
+    await api.updateStatus(i._id, status, status !== i.status ? note || undefined : undefined, department);
+    if (status !== i.status) { flash('Status updated. The reporter and upvoters have been notified.'); setNote(''); } else flash('Department assigned.');
+    load();
+  };
+  const Tile = ({ label, value, color }) => <div className="panel p-4"><div className="label">{label}</div><div className="mt-1 font-display text-4xl font-extrabold tabular-nums" style={{ color: color || 'var(--ink)' }}>{value}</div></div>;
+  const Bars = ({ data, colors }) => { const max = Math.max(1, ...Object.values(data)); return Object.entries(data).map(([k, v]) => (
+    <div key={k} className="mb-2 flex items-center gap-3 text-sm"><span className="w-28 shrink-0 text-muted">{k}</span>
+      <div className="h-3 flex-1 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full" style={{ width: `${(v / max) * 100}%`, background: colors?.[k] || 'var(--primary)' }} /></div>
+      <span className="w-6 text-right font-bold tabular-nums">{v}</span></div>)); };
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-3xl font-extrabold">Admin dashboard</h1>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Tile label="Total" value={issues.length} /><Tile label="Pending" value={pending} color="var(--amber)" />
+        <Tile label="Urgent" value={issues.filter(isUrgent).length} color="var(--red)" /><Tile label="Resolved" value={byStatus.Resolved} color="var(--green)" />
+        <Tile label="Avg days to fix" value={fix == null ? '–' : fix.toFixed(1)} />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="panel p-5"><h2 className="mb-3 text-lg font-bold">By status</h2><Bars data={byStatus} colors={STATUS_VAR} /></div>
+        <div className="panel p-5"><h2 className="mb-3 text-lg font-bold">By category</h2><Bars data={byCat} /></div>
+      </div>
+
+      <div className="panel space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="input !w-auto !py-1.5" aria-label="Category" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}><option value="">All categories</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+          <select className="input !w-auto !py-1.5" aria-label="Status" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">All statuses</option>{STATUSES.map((c) => <option key={c}>{c}</option>)}</select>
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={f.urgent} onChange={(e) => setF({ ...f, urgent: e.target.checked })} /> Urgent only</label>
+          <input className="input !w-auto min-w-[14rem] flex-1 !py-1.5" aria-label="Note to citizens" placeholder="Optional note sent with next status change" value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
+        {msg && <p className="text-sm font-bold text-[var(--green)]" role="status">✓ {msg}</p>}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead><tr className="label border-b border-line"><th className="p-2.5">▲</th><th className="p-2.5">Issue</th><th className="p-2.5">Category</th><th className="p-2.5">Department</th><th className="p-2.5">Status</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {shown.map((i) => (
+                <tr key={i._id}>
+                  <td className="p-2.5 font-display text-lg font-extrabold tabular-nums">{i.upvoteCount}</td>
+                  <td className="p-2.5"><Link className="font-bold hover:underline" to={`/issue/${i._id}`}>{i.title}</Link> <UrgentChip issue={i} /><div className="text-xs text-muted">{i.reportedBy?.name} · {timeAgo(i.createdAt)}</div></td>
+                  <td className="p-2.5">{i.category}</td>
+                  <td className="p-2.5"><select className="input !w-auto !py-1.5" aria-label="Department" value={i.department || ''} onChange={(e) => patch(i, i.status, e.target.value)}><option value="">Unassigned</option>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select></td>
+                  <td className="p-2.5"><select className="input !w-auto !py-1.5 !font-bold" aria-label="Status" style={{ color: STATUS_VAR[i.status], borderColor: STATUS_VAR[i.status] }} value={i.status} onChange={(e) => patch(i, e.target.value, undefined)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+                </tr>))}
+            </tbody>
+          </table>
+          {shown.length === 0 && <p className="p-4 text-muted">No issues match.</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---- App ---- */
+
+
+
+
+
+
+
+
+
+
+
+function Guard({ role, children }) {
+  const { user, ready } = useAuth();
+  if (!ready) return <p className="p-8 text-center text-muted">Loading…</p>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (role && user.role !== role) return <Navigate to="/" replace />;
+  return children;
+}
+
+function App() {
+  return (
+    <>
+      <Navbar />
+      {api.demo && (
+        <div className="bg-accent px-4 py-1.5 text-center text-xs font-medium text-on-accent">
+          Live demo with sample data stored in your browser. Login: <b>citizen@civic.test</b> or <b>admin@civic.test</b>, password <b>password123</b>. AI category suggestion is simulated here.
+        </div>
+      )}
+      <main className="mx-auto max-w-7xl px-4 py-6">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Auth mode="login" />} />
+          <Route path="/register" element={<Auth mode="register" />} />
+          <Route path="/issue/:id" element={<IssueDetail />} />
+          <Route path="/report" element={<Guard><Report /></Guard>} />
+          <Route path="/my" element={<Guard><MyIssues /></Guard>} />
+          <Route path="/admin" element={<Guard role="admin"><Admin /></Guard>} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+
+
+try { localStorage.getItem('x'); } catch (e) {
+  const m = {}; Object.defineProperty(window, 'localStorage', { value: { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } } });
+}
+try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+ReactDOM.createRoot(document.getElementById('root')).render(<HashRouter><AuthProvider><App /></AuthProvider></HashRouter>);
+
+</script>
+</body>
+</html>
